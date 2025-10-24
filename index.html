@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>HB mon bb</title>
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    height: 100vh; width: 100vw;
+    background: #000;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    perspective: 1000px;
+  }
+  
+  /* Style pour la deuxième vidéo */
+  #troll-video {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;
+    z-index: 100;
+    display: none;
+  }
+
+  /* Style pour la vidéo goofy */
+  #goofy-video {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;
+    z-index: 150;
+    display: none;
+  }
+
+  /* Texte goofy multicolore - clignotement plus lent */
+  #goofy-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 5em;
+    font-weight: bold;
+    text-transform: uppercase;
+    text-align: center;
+    z-index: 151;
+    display: none;
+    text-shadow: 
+      4px 4px 0 #000,
+      -4px -4px 0 #000,
+      4px -4px 0 #000,
+      -4px 4px 0 #000;
+    animation: colorChange 1s infinite; /* Changé de 0.2s à 1s pour ralentir */
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  @keyframes colorChange {
+    0% { color: #ff0000; }    /* Rouge */
+    10% { color: #ff7700; }   /* Orange */
+    20% { color: #ffff00; }   /* Jaune */
+    30% { color: #00ff00; }   /* Vert */
+    40% { color: #00ffff; }   /* Cyan */
+    50% { color: #0000ff; }   /* Bleu */
+    60% { color: #7700ff; }   /* Violet */
+    70% { color: #ff00ff; }   /* Magenta */
+    80% { color: #ff0088; }   /* Rose */
+    90% { color: #ffffff; }   /* Blanc */
+    100% { color: #ff0000; }  /* Retour au rouge */
+  }
+
+  /* Flèche de retour - position unique */
+  #back-arrow {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 50px;
+    height: 50px;
+    cursor: pointer;
+    z-index: 101;
+    display: none;
+    pointer-events: auto;
+    transition: transform 0.3s ease;
+  }
+
+  #back-arrow:hover {
+    transform: scale(1.1);
+  }
+
+  #back-arrow svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 5px rgba(255,255,255,0.7));
+  }
+
+  /* Flèche de retour pour goofy */
+  #back-arrow-goofy {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 50px;
+    height: 50px;
+    cursor: pointer;
+    z-index: 152;
+    display: none;
+    pointer-events: auto;
+    transition: transform 0.3s ease;
+  }
+
+  #back-arrow-goofy:hover {
+    transform: scale(1.1);
+  }
+
+  #back-arrow-goofy svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 5px rgba(255,255,255,0.7));
+  }
+
+  /* Signature avec le même style que la flèche */
+  #signature {
+    position: absolute;
+    bottom: 15px;
+    right: 20px;
+    color: white;
+    font-size: 1.2em;
+    z-index: 200;
+    pointer-events: none;
+    font-weight: bold;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+    filter: drop-shadow(0 0 5px rgba(255,255,255,0.7));
+    padding: 5px 10px;
+  }
+
+  /* Contrôle de volume */
+  #volume-control {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 201;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(0,0,0,0.6);
+    padding: 8px 15px;
+    border-radius: 25px;
+    backdrop-filter: blur(5px);
+  }
+
+  #volume-icon {
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    filter: invert(1);
+  }
+
+  #volume-slider {
+    width: 80px;
+    height: 5px;
+    -webkit-appearance: none;
+    background: rgba(255,255,255,0.3);
+    border-radius: 5px;
+    outline: none;
+  }
+
+  #volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: white;
+    cursor: pointer;
+  }
+
+  #video {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) rotate(-90deg) scale(2.2);
+    max-height: 100vh;
+    max-width: 100vw;
+    object-fit: contain;
+    filter: blur(5px) grayscale(100%) brightness(0.6);
+    transition: filter 1s ease;
+    z-index: 0;
+  }
+  #video.active {
+    filter: none;
+  }
+
+  #overlay {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100vh; width: 100vw;
+    background-color: rgba(0, 0, 0, 0.4);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    z-index: 3;
+    transition: opacity 0.5s ease;
+  }
+  #overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #overlay span {
+    font-size: 3em;
+    animation: shake 0.4s infinite;
+    text-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+    text-transform: uppercase;
+  }
+
+  @keyframes shake {
+    0% { transform: translate(1px, 1px) rotate(0deg); }
+    10% { transform: translate(-1px, -2px) rotate(-1deg); }
+    20% { transform: translate(-3px, 0px) rotate(1deg); }
+    30% { transform: translate(3px, 2px) rotate(0deg); }
+    40% { transform: translate(1px, -1px) rotate(1deg); }
+    50% { transform: translate(-1px, 2px) rotate(-1deg); }
+    60% { transform: translate(-3px, 1px) rotate(0deg); }
+    70% { transform: translate(3px, 1px) rotate(-1deg); }
+    80% { transform: translate(-1px, -1px) rotate(1deg); }
+    90% { transform: translate(1px, 2px) rotate(0deg); }
+    100% { transform: translate(1px, -2px) rotate(-1deg); }
+  }
+
+  #glass-container {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    transform-style: preserve-3d;
+    width: 30vw;
+    z-index: 2;
+    transition: opacity 1s ease;
+    pointer-events: none;
+  }
+
+  #glass-rectangle {
+    position: relative;
+    width: 100%;
+    border-radius: 20px;
+    background-color: rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    color: white;
+    font-weight: bold;
+    text-align: center;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 40px;
+    transition: transform 0.1s ease-out;
+    will-change: transform;
+    backface-visibility: hidden;
+    pointer-events: auto;
+  }
+
+  #animated-text {
+    font-size: 4.5em;
+    text-transform: capitalize;
+    margin: 0;
+    line-height: 1.2em;
+    white-space: nowrap;
+    user-select: text;
+    text-shadow:
+      -2px -2px 0 #000,
+       2px -2px 0 #000,
+      -2px  2px 0 #000,
+       2px  2px 0 #000;
+    pointer-events: none;
+  }
+
+  #animated-subtext {
+    font-size: 4.5em;
+    margin: 20px 0 0;
+    white-space: nowrap;
+    visibility: visible;
+    text-shadow:
+      -2px -2px 0 #000,
+       2px -2px 0 #000,
+      -2px  2px 0 #000,
+       2px  2px 0 #000;
+    pointer-events: none;
+  }
+
+  .typing-cursor {
+    border-right: 3px solid white;
+    animation: blink 0.7s steps(1) infinite;
+    display: inline-block;
+    margin-left: 5px;
+  }
+
+  @keyframes blink {
+    0%, 50% { border-color: white; }
+    50.01%, 100% { border-color: transparent; }
+  }
+
+  button {
+    margin-top: 50px;
+    padding: 25px 60px;
+    font-size: 2em;
+    border: none;
+    border-radius: 10px;
+    background-color: white;
+    color: black;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.3s ease;
+    user-select: none;
+    pointer-events: auto;
+    position: relative;
+    z-index: 10;
+  }
+
+  button:hover {
+    background-color: #ddd;
+    transform: scale(1.05);
+  }
+
+  button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+  /* Styles pour l'interface de texte */
+  #text-input-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 102;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 40px;
+    border-radius: 20px;
+    text-align: center;
+    display: none;
+    width: 80%;
+    max-width: 600px;
+  }
+
+  #instruction-text {
+    color: white;
+    font-size: 2em;
+    margin-bottom: 30px;
+    line-height: 1.4;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+  }
+
+  #text-input {
+    width: 100%;
+    padding: 20px;
+    font-size: 1.8em;
+    border: 3px solid #fff;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.1);
+    color: white;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  #submit-text {
+    padding: 20px 40px;
+    font-size: 1.5em;
+    background: #fff;
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  #submit-text:hover {
+    background: #ddd;
+    transform: scale(1.05);
+  }
+
+  #error-message {
+    color: #ff4444;
+    font-size: 3em;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    margin-top: 20px;
+    display: none;
+    animation: pulse 0.5s infinite alternate;
+  }
+
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.1); }
+  }
+</style>
+</head>
+<body>
+
+<div id="overlay"><span>Click to enter</span></div>
+
+<div id="glass-container" style="opacity: 0;">
+  <div id="glass-rectangle">
+    <div id="animated-text"></div>
+    <div id="animated-subtext">Takumi Fujiwara</div>
+    <button id="action-button">Cliquer ici</button>
+  </div>
+</div>
+
+<!-- Interface de saisie de texte -->
+<div id="text-input-container">
+  <div id="instruction-text">Tu as vrm crus ? maintenant écris : Mon petit cousin est supérieur à moi</div>
+  <input type="text" id="text-input" placeholder="Écris la phrase ici...">
+  <button id="submit-text">Valider</button>
+  <div id="error-message">Gros looser tu as loupé</div>
+</div>
+
+<!-- Texte Goofy multicolore -->
+<div id="goofy-text">JOYEUX AHH GOOFYVERSAIRE</div>
+
+<!-- Flèche de retour pour troll -->
+<div id="back-arrow">
+  <svg viewBox="0 0 24 24" fill="white">
+    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+  </svg>
+</div>
+
+<!-- Flèche de retour pour goofy -->
+<div id="back-arrow-goofy">
+  <svg viewBox="0 0 24 24" fill="white">
+    <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+  </svg>
+</div>
+
+<!-- Signature -->
+<div id="signature">By Mathieu7723</div>
+
+<!-- Contrôle de volume -->
+<div id="volume-control">
+  <svg id="volume-icon" viewBox="0 0 24 24">
+    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+  </svg>
+  <input type="range" id="volume-slider" min="0" max="100" value="100">
+</div>
+
+<video id="video" src="berserk.mp4" autoplay loop muted></video>
+<video id="troll-video" src="troll.mp4" loop muted></video> <!-- SON DÉSACTIVÉ PAR DÉFAUT -->
+<video id="goofy-video" src="goofy.mp4" loop muted></video> <!-- VIDÉO GOOFY -->
+
+<script>
+  // Éléments DOM
+  const overlay = document.getElementById('overlay');
+  const video = document.getElementById('video');
+  const trollVideo = document.getElementById('troll-video');
+  const goofyVideo = document.getElementById('goofy-video');
+  const goofyText = document.getElementById('goofy-text');
+  const container = document.getElementById('glass-container');
+  const glass = document.getElementById('glass-rectangle');
+  const animatedText = document.getElementById('animated-text');
+  const animatedSubtext = document.getElementById('animated-subtext');
+  const actionBtn = document.getElementById('action-button');
+  const backArrow = document.getElementById('back-arrow');
+  const backArrowGoofy = document.getElementById('back-arrow-goofy');
+  const textInputContainer = document.getElementById('text-input-container');
+  const textInput = document.getElementById('text-input');
+  const submitText = document.getElementById('submit-text');
+  const errorMessage = document.getElementById('error-message');
+  const signature = document.getElementById('signature');
+  const volumeControl = document.getElementById('volume-control');
+  const volumeSlider = document.getElementById('volume-slider');
+  const volumeIcon = document.getElementById('volume-icon');
+
+  // Variables pour l'animation de texte
+  const prefix = "Valérian aka";
+  const texts = ["Takumi Fujiwara", "Le Goat"];
+  let currentIndex = 0;
+  let isDeleting = false;
+  let displayedText = "";
+  let charIndex = 0;
+
+  // Vitesses d'animation
+  const speedTyping = 80;
+  const speedDeleting = 40;
+  const pauseAfterTyping = 800;
+  const pauseAfterDeleting = 400;
+
+  // Volume global
+  let globalVolume = 1.0;
+
+  // Fonction pour mettre à jour le volume de toutes les vidéos
+  function updateGlobalVolume() {
+    video.volume = globalVolume;
+    trollVideo.volume = globalVolume;
+    goofyVideo.volume = globalVolume;
+  }
+
+  // Initialiser le volume
+  updateGlobalVolume();
+
+  // Événements pour le contrôle de volume
+  volumeSlider.addEventListener('input', function() {
+    globalVolume = this.value / 100;
+    updateGlobalVolume();
+    
+    // Mettre à jour l'icône du volume
+    if (globalVolume === 0) {
+      volumeIcon.innerHTML = '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>';
+    } else {
+      volumeIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
+    }
+  });
+
+  // Fonction pour mettre à jour le texte avec curseur
+  function updateText(cursor = true) {
+    animatedText.innerHTML = prefix;
+    animatedSubtext.innerHTML = displayedText + (cursor ? '<span class="typing-cursor"></span>' : '');
+  }
+
+  // Boucle d'animation de texte
+  function typeLoop() {
+    const fullText = texts[currentIndex];
+
+    if (!isDeleting) {
+      displayedText = fullText.substring(0, charIndex + 1);
+      charIndex++;
+      updateText();
+
+      if (charIndex === fullText.length) {
+        setTimeout(() => {
+          isDeleting = true;
+          setTimeout(typeLoop, speedDeleting);
+        }, pauseAfterTyping);
+      } else {
+        setTimeout(typeLoop, speedTyping);
+      }
+    } else {
+      displayedText = fullText.substring(0, charIndex - 1);
+      charIndex--;
+      updateText();
+
+      if (charIndex === 0) {
+        isDeleting = false;
+        currentIndex = (currentIndex + 1) % texts.length;
+        setTimeout(typeLoop, pauseAfterDeleting);
+      } else {
+        setTimeout(typeLoop, speedDeleting);
+      }
+    }
+  }
+
+  // Événement pour l'overlay
+  overlay.addEventListener('click', () => {
+    overlay.classList.add('hidden');
+    video.classList.add('active');
+    container.style.opacity = '1';
+    video.muted = false; // Activer le son de la vidéo berserk
+    
+    // S'assurer que la vidéo joue
+    video.play().catch(err => {
+      console.error("Erreur lecture vidéo:", err);
+      setTimeout(() => video.play(), 100);
+    });
+
+    animatedSubtext.style.visibility = 'visible';
+    animatedText.textContent = prefix;
+    displayedText = texts[0];
+    charIndex = texts[0].length;
+    updateText(false);
+
+    setTimeout(() => {
+      isDeleting = true;
+      currentIndex = 0;
+      typeLoop();
+    }, 1500);
+  });
+
+  // Variables pour l'animation 3D
+  let mouseX = 0;
+  let mouseY = 0;
+  let rotateX = 0;
+  let rotateY = 0;
+  let animationId;
+
+  // Fonction d'animation fluide
+  function animate() {
+    rotateX += (mouseY - rotateX) * 0.1;
+    rotateY += (mouseX - rotateY) * 0.1;
+    
+    glass.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    animationId = requestAnimationFrame(animate);
+  }
+
+  // Démarrer l'animation
+  animate();
+
+  // Événement de mouvement de souris
+  window.addEventListener('mousemove', (e) => {
+    const windowWidth = window.innerWidth;
+    const windowHeight = window.innerHeight;
+
+    const xRel = (e.clientX - windowWidth / 2) / (windowWidth / 2);
+    const yRel = (e.clientY - windowHeight / 2) / (windowHeight / 2);
+
+    const maxRotate = 20;
+
+    mouseX = xRel * maxRotate;
+    mouseY = -yRel * maxRotate;
+  });
+
+  // GESTION ROBUSTE DU BOUTON "CLIQUER ICI"
+  let buttonClicked = false;
+  
+  function handleButtonClick(e) {
+    if (buttonClicked) return;
+    
+    console.log("Bouton cliqué - affichage de troll.mp4 avec son");
+    buttonClicked = true;
+    
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    
+    // Désactiver visuellement le bouton
+    actionBtn.disabled = true;
+    actionBtn.style.cursor = 'default';
+    actionBtn.style.opacity = '0.7';
+    
+    // Couper le son de la vidéo berserk
+    video.muted = true;
+    
+    // Cacher l'interface actuelle
+    video.style.display = 'none';
+    container.style.display = 'none';
+    
+    // Afficher la vidéo troll et la flèche de retour
+    trollVideo.style.display = 'block';
+    backArrow.style.display = 'block';
+    
+    // Afficher l'interface de saisie de texte
+    textInputContainer.style.display = 'block';
+    
+    // Activer le son et lancer la vidéo troll
+    trollVideo.muted = false; // SON ACTIVÉ
+    trollVideo.volume = globalVolume; // VOLUME GLOBAL
+    trollVideo.play().catch(err => {
+      console.error("Erreur lecture troll video:", err);
+      // Réessayer avec interaction utilisateur si nécessaire
+      setTimeout(() => {
+        trollVideo.play().catch(e => {
+          console.log("Nouvelle tentative de lecture...");
+        });
+      }, 300);
+    });
+    
+    return false;
+  }
+
+  // GESTION DE LA SAISIE DE TEXTE - CORRIGÉE
+  function handleTextSubmit() {
+    const expectedText = "Mon petit cousin est supérieur à moi";
+    const userText = textInput.value.trim(); // Supprime les espaces au début et à la fin
+    
+    if (userText === expectedText) {
+      // Texte correct - AFFICHER LA VIDÉO GOOFY AU LIEU DE REDIRIGER
+      console.log("Texte correct - affichage de goofy.mp4");
+      
+      // Cacher l'interface de saisie et la vidéo troll
+      textInputContainer.style.display = 'none';
+      trollVideo.style.display = 'none';
+      backArrow.style.display = 'none';
+      
+      // Couper le son de la vidéo troll
+      trollVideo.muted = true;
+      
+      // Afficher la vidéo goofy et le texte animé
+      goofyVideo.style.display = 'block';
+      goofyText.style.display = 'block';
+      backArrowGoofy.style.display = 'block';
+      
+      // Positionner la vidéo goofy à 4 secondes
+      goofyVideo.currentTime = 4;
+      
+      // Activer le son et lancer la vidéo goofy
+      goofyVideo.muted = false;
+      goofyVideo.volume = globalVolume; // VOLUME GLOBAL
+      goofyVideo.play().catch(err => {
+        console.error("Erreur lecture goofy video:", err);
+        setTimeout(() => goofyVideo.play(), 300);
+      });
+      
+    } else {
+      // Texte incorrect - afficher message d'erreur
+      errorMessage.style.display = 'block';
+      textInput.value = '';
+      textInput.placeholder = 'Réessaye...';
+      
+      // Cacher le message après 3 secondes
+      setTimeout(() => {
+        errorMessage.style.display = 'none';
+      }, 3000);
+    }
+  }
+
+  // Événements pour la saisie de texte
+  submitText.addEventListener('click', handleTextSubmit);
+  textInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      handleTextSubmit();
+    }
+  });
+
+  // GESTION ROBUSTE DE LA FLÈCHE DE RETOUR TROLL
+  let backArrowClicked = false;
+  
+  function handleBackArrowClick(e) {
+    if (backArrowClicked) return;
+    
+    console.log("Flèche retour cliquée (troll)");
+    backArrowClicked = true;
+    
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    
+    // Retourner à l'écran principal
+    trollVideo.style.display = 'none';
+    textInputContainer.style.display = 'none';
+    backArrow.style.display = 'none';
+    trollVideo.muted = true;
+    trollVideo.pause();
+    
+    video.style.display = 'block';
+    container.style.display = 'block';
+    video.muted = false;
+    video.play();
+    
+    // Réactiver le bouton principal
+    buttonClicked = false;
+    actionBtn.disabled = false;
+    actionBtn.style.cursor = 'pointer';
+    actionBtn.style.opacity = '1';
+    
+    // Réinitialiser les messages d'erreur
+    errorMessage.style.display = 'none';
+    textInput.value = '';
+    textInput.placeholder = 'Écris la phrase ici...';
+    
+    // Réactiver la flèche après un délai
+    setTimeout(() => {
+      backArrowClicked = false;
+    }, 500);
+    
+    return false;
+  }
+
+  // GESTION ROBUSTE DE LA FLÈCHE DE RETOUR GOOFY
+  let backArrowGoofyClicked = false;
+  
+  function handleBackArrowGoofyClick(e) {
+    if (backArrowGoofyClicked) return;
+    
+    console.log("Flèche retour cliquée (goofy)");
+    backArrowGoofyClicked = true;
+    
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    
+    // Retourner à l'interface troll
+    goofyVideo.style.display = 'none';
+    goofyText.style.display = 'none';
+    backArrowGoofy.style.display = 'none';
+    goofyVideo.muted = true;
+    goofyVideo.pause();
+    
+    trollVideo.style.display = 'block';
+    textInputContainer.style.display = 'block';
+    backArrow.style.display = 'block';
+    trollVideo.muted = false;
+    trollVideo.play();
+    
+    // Réinitialiser les messages d'erreur
+    errorMessage.style.display = 'none';
+    textInput.value = '';
+    textInput.placeholder = 'Écris la phrase ici...';
+    
+    // Réactiver la flèche après un délai
+    setTimeout(() => {
+      backArrowGoofyClicked = false;
+    }, 500);
+    
+    return false;
+  }
+
+  // Événements pour le bouton principal
+  actionBtn.addEventListener('click', handleButtonClick, true);
+  actionBtn.addEventListener('mousedown', (e) => e.stopPropagation(), true);
+  actionBtn.addEventListener('mouseup', (e) => e.stopPropagation(), true);
+
+  // Événements pour la flèche de retour troll
+  backArrow.addEventListener('click', handleBackArrowClick, true);
+  backArrow.addEventListener('mousedown', (e) => e.stopPropagation(), true);
+  backArrow.addEventListener('mouseup', (e) => e.stopPropagation(), true);
+
+  // Événements pour la flèche de retour goofy
+  backArrowGoofy.addEventListener('click', handleBackArrowGoofyClick, true);
+  backArrowGoofy.addEventListener('mousedown', (e) => e.stopPropagation(), true);
+  backArrowGoofy.addEventListener('mouseup', (e) => e.stopPropagation(), true);
+
+  // Nettoyage périodique pour garantir le fonctionnement
+  setInterval(() => {
+    if (!buttonClicked && actionBtn.disabled) {
+      actionBtn.disabled = false;
+      actionBtn.style.cursor = 'pointer';
+      actionBtn.style.opacity = '1';
+    }
+    if (backArrowClicked && trollVideo.style.display === 'none') {
+      backArrowClicked = false;
+    }
+    if (backArrowGoofyClicked && goofyVideo.style.display === 'none') {
+      backArrowGoofyClicked = false;
+    }
+  }, 2000);
+
+  // S'assurer que le container glass n'interfère pas avec les clics
+  glass.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  // Événements pour les performances
+  window.addEventListener('blur', () => {
+    if (animationId) {
+      cancelAnimationFrame(animationId);
+    }
+  });
+  
+  window.addEventListener('focus', () => {
+    animate();
+  });
+
+  // Gestion automatique du son pour les navigateurs modernes
+  document.addEventListener('click', function() {
+    // Cette fonction permet de débloquer l'audio sur certains navigateurs
+    if (trollVideo.paused && trollVideo.style.display === 'block') {
+      trollVideo.play().catch(e => console.log("Audio débloqué"));
+    }
+    if (goofyVideo.paused && goofyVideo.style.display === 'block') {
+      goofyVideo.play().catch(e => console.log("Audio goofy débloqué"));
+    }
+  }, { once: true });
+</script>
+</body>
+</html>
